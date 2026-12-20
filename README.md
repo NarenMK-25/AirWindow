@@ -620,8 +620,8 @@ Built by a three-member student team for AWS Winter Hacks 2026.
 | Team Member | Assigned Responsibility |
 |---|---|
 | Naren M K – Team Leader | AWS Cloud Architecture, DevOps and Technical Integration |
-| Backend Team Member | Backend Development, Environmental Data Processing and Data Trust Engine |
-| Frontend Team Member | Frontend Development, Data Visualisation and User Experience |
+| Naveena R - Backend Developer | Backend Development, Environmental Data Processing and Data Trust Engine |
+| Santhosh Prabhu R - Frontend Developer | Frontend Development, Data Visualisation and User Experience |
 
 Individual completed contributions are reflected in the repository's genuine commit and pull request history.
 
