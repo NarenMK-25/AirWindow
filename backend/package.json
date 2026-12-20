@@ -1,0 +1,18 @@
+{
+  "name": "airwindow-backend",
+  "version": "1.0.0",
+  "description": "AirWindow API – AWS Lambda handler, Data Trust Engine and DynamoDB store",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node local-server.js",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.1194.0",
+    "@aws-sdk/lib-dynamodb": "^3.1194.0"
+  }
+}

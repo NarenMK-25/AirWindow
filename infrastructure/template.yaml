@@ -1,0 +1,79 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: AirWindow – trust-aware outdoor activity intelligence (Lambda + HTTP API + DynamoDB)
+
+Parameters:
+  AllowedOrigin:
+    Type: String
+    Default: '*'
+    Description: CORS origin. Use your Amplify URL (e.g. https://main.xxxx.amplifyapp.com) after the first deploy.
+  StaleAfterMinutes:
+    Type: Number
+    Default: 180
+
+Globals:
+  Function:
+    Runtime: nodejs22.x
+    Timeout: 25
+    MemorySize: 256
+    Architectures: [arm64]
+
+Resources:
+  AirWindowTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub '${AWS::StackName}-data'
+      BillingMode: PAY_PER_REQUEST   # no provisioned capacity; free-tier friendly
+      AttributeDefinitions:
+        - { AttributeName: PK, AttributeType: S }
+        - { AttributeName: SK, AttributeType: S }
+      KeySchema:
+        - { AttributeName: PK, KeyType: HASH }
+        - { AttributeName: SK, KeyType: RANGE }
+      TimeToLiveSpecification: { AttributeName: ttl, Enabled: true }   # observations expire after 30 days
+
+  AirWindowApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub '${AWS::StackName}-api'
+      CodeUri: ../backend/
+      Handler: src/handlers/api.handler
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref AirWindowTable
+          ALLOWED_ORIGIN: !Ref AllowedOrigin
+          STALE_AFTER_MINUTES: !Ref StaleAfterMinutes
+      Policies:   # least privilege: only the actions the code uses, only on this table
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:Query, dynamodb:BatchWriteItem]
+              Resource: !GetAtt AirWindowTable.Arn
+      Events:
+        Health:          { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Path: /api/health, Method: GET } }
+        Dashboard:       { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Path: /api/dashboard, Method: GET } }
+        Locations:       { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Path: /api/locations, Method: GET } }
+        Compare:         { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Path: /api/compare, Method: GET } }
+        Recommendations: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Path: /api/recommendations, Method: GET } }
+        History:         { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Path: /api/history, Method: GET } }
+
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins: [!Ref AllowedOrigin]
+        AllowMethods: [GET, OPTIONS]
+        AllowHeaders: [Content-Type]
+        MaxAge: 600
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 20     # protects the free tier and the upstream API
+        ThrottlingRateLimit: 10
+
+Outputs:
+  HttpApiUrl:
+    Description: Base URL for VITE_API_URL
+    Value: !Sub 'https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com'
+  TableName:
+    Value: !Ref AirWindowTable
+  FunctionName:
+    Value: !Ref AirWindowApiFunction
